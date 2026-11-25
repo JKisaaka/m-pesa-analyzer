@@ -1,0 +1,11 @@
+# real statements never go in the repo
+*.pdf
+*.csv
+*.xlsx
+statements/
+
+# except made-up sample data
+!sample-data/*.csv
+
+node_modules/
+.env
