@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>M-Pesa Analyzer</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+</head>
+<body>
+  <h1>M-Pesa Analyzer</h1>
+  <input type="file" id="fileInput" accept=".csv">
+  <pre id="output"></pre>
+
+    <div style="max-width: 600px;">
+    <canvas id="chart"></canvas>
+  </div>
+
+    <script>
+    const fileInput = document.getElementById("fileInput");
+    const output = document.getElementById("output");
+        let chart;
+
+    function categorize(details) {
+      const d = details.toLowerCase();
+
+      if (d.includes("funds received")) return "Income";
+      if (d.includes("airtime")) return "Airtime";
+      if (d.includes("withdrawal")) return "Cash Withdrawal";
+      if (d.includes("send money")) return "Sent to People";
+      if (d.includes("pay bill")) return "Bills";
+      if (d.includes("buy goods")) return "Shopping";
+      return "Other";
+    }
+
+    fileInput.addEventListener("change", async () => {
+      const file = fileInput.files[0];
+      if (!file) return;
+
+      const text = await file.text();
+      const rows = text.trim().split(/\r?\n/).slice(1);
+
+      let moneyIn = 0;
+      let moneyOut = 0;
+      const spending = {};
+
+      for (const row of rows) {
+        const [date, details, amountText] = row.split(",");
+        const amount = Number(amountText);
+
+        if (amount > 0) {
+          moneyIn += amount;
+        } else {
+          moneyOut += Math.abs(amount);
+          const category = categorize(details);
+          spending[category] = (spending[category] || 0) + Math.abs(amount);
+        }
+      }
+
+      let report = `Money in: ${moneyIn}\nMoney out: ${moneyOut}\n\n`;
+
+      for (const [category, total] of Object.entries(spending)) {
+        report += `${category}: ${total}\n`;
+      }
+
+      output.textContent = report;
+
+            if (chart) chart.destroy();
+
+      chart = new Chart(document.getElementById("chart"), {
+        type: "bar",
+        data: {
+          labels: Object.keys(spending),
+          datasets: [{ label: "Spending (KSh)", data: Object.values(spending) }]
+        }
+      });
+    });
+  </script>
+</body>
+</html>
